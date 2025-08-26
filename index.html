@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Flappy Lamumu - With Sound</title>
+    <title>Flappy Lamumu - Realistic Cow</title>
     <style>
         * {
             margin: 0;
@@ -242,67 +242,112 @@
                 gravity: 0.25,
                 velocity: 0,
                 jumpStrength: -7,
+                rotation: 0,
                 
                 draw: function() {
-                    // Draw cow body
+                    // Save the current context
+                    ctx.save();
+                    
+                    // Move to the cow's position and rotate
+                    ctx.translate(this.x, this.y);
+                    ctx.rotate(this.rotation * Math.PI / 180);
+                    
+                    // Draw cow body (white oval)
                     ctx.fillStyle = 'white';
                     ctx.beginPath();
-                    ctx.ellipse(this.x, this.y, this.width/2, this.height/2, 0, 0, Math.PI * 2);
+                    ctx.ellipse(0, 0, this.width/2, this.height/2, 0, 0, Math.PI * 2);
                     ctx.fill();
                     
                     // Draw cow head
                     ctx.beginPath();
-                    ctx.ellipse(this.x + 20, this.y - 10, 20, 18, 0, 0, Math.PI * 2);
+                    ctx.ellipse(20, -10, 20, 18, 0, 0, Math.PI * 2);
                     ctx.fill();
                     
-                    // Draw cow spots
+                    // Draw cow spots (brown)
                     ctx.fillStyle = '#8B4513';
                     ctx.beginPath();
-                    ctx.ellipse(this.x - 5, this.y, 8, 6, 0, 0, Math.PI * 2);
+                    ctx.ellipse(-5, 0, 8, 6, 0, 0, Math.PI * 2);
                     ctx.fill();
                     
                     ctx.beginPath();
-                    ctx.ellipse(this.x + 10, this.y + 10, 6, 5, 0, 0, Math.PI * 2);
+                    ctx.ellipse(10, 10, 6, 5, 0, 0, Math.PI * 2);
                     ctx.fill();
                     
                     // Draw eyes
                     ctx.fillStyle = 'black';
                     ctx.beginPath();
-                    ctx.arc(this.x + 30, this.y - 15, 3, 0, Math.PI * 2);
+                    ctx.arc(30, -15, 3, 0, Math.PI * 2);
                     ctx.fill();
                     
                     // Draw nostrils
                     ctx.beginPath();
-                    ctx.arc(this.x + 38, this.y - 8, 2, 0, Math.PI * 2);
+                    ctx.arc(38, -8, 2, 0, Math.PI * 2);
                     ctx.fill();
                     
                     // Draw ears
                     ctx.fillStyle = '#8B4513';
                     ctx.beginPath();
-                    ctx.ellipse(this.x + 35, this.y - 25, 8, 6, 0, 0, Math.PI * 2);
+                    ctx.ellipse(35, -25, 8, 6, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    // Draw horns
+                    ctx.fillStyle = '#8B4513';
+                    ctx.beginPath();
+                    ctx.moveTo(35, -25);
+                    ctx.lineTo(45, -35);
+                    ctx.lineTo(40, -40);
+                    ctx.closePath();
+                    ctx.fill();
+                    
+                    ctx.beginPath();
+                    ctx.moveTo(40, -28);
+                    ctx.lineTo(50, -38);
+                    ctx.lineTo(45, -43);
+                    ctx.closePath();
                     ctx.fill();
                     
                     // Draw Lamumu band (decorative band around neck)
                     ctx.fillStyle = '#FF3366';
-                    ctx.fillRect(this.x - 15, this.y - 5, 30, 8);
+                    ctx.fillRect(-15, -5, 30, 8);
                     
                     ctx.fillStyle = '#33CCFF';
-                    ctx.fillRect(this.x - 15, this.y - 2, 30, 3);
+                    ctx.fillRect(-15, -2, 30, 3);
+                    
+                    // Draw udder
+                    ctx.fillStyle = 'pink';
+                    ctx.beginPath();
+                    ctx.ellipse(-5, 20, 8, 5, 0, 0, Math.PI * 2);
+                    ctx.fill();
                     
                     // Draw wings
                     ctx.fillStyle = '#F0F0F0';
                     ctx.beginPath();
-                    ctx.ellipse(this.x - 15, this.y, 15, 8, 0, 0, Math.PI * 2);
+                    ctx.ellipse(-15, 0, 15, 8, 0, 0, Math.PI * 2);
                     ctx.fill();
                     
                     ctx.beginPath();
-                    ctx.ellipse(this.x - 5, this.y - 5, 12, 6, 0, 0, Math.PI * 2);
+                    ctx.ellipse(-5, -5, 12, 6, 0, 0, Math.PI * 2);
                     ctx.fill();
+                    
+                    // Draw tail
+                    ctx.fillStyle = 'white';
+                    ctx.beginPath();
+                    ctx.moveTo(-25, 0);
+                    ctx.lineTo(-35, -10);
+                    ctx.lineTo(-40, 5);
+                    ctx.closePath();
+                    ctx.fill();
+                    
+                    // Restore the context
+                    ctx.restore();
                 },
                 
                 update: function() {
                     this.velocity += this.gravity;
                     this.y += this.velocity;
+                    
+                    // Rotate based on velocity
+                    this.rotation = Math.min(Math.max(this.velocity * 3, -30), 90);
                     
                     // Floor collision
                     if (this.y + this.height/2 > canvas.height - 80) {
@@ -330,6 +375,7 @@
                 reset: function() {
                     this.y = canvas.height / 2;
                     this.velocity = 0;
+                    this.rotation = 0;
                 }
             };
             
@@ -362,7 +408,7 @@
                     ctx.fillRect(this.x - 5, this.bottomY, this.width + 10, 15);
                 };
                 
-                this.update = function() {
+                this.update: function() {
                     this.x -= game.speed;
                     
                     // Check if cow passed the pipe
@@ -548,4 +594,4 @@
         });
     </script>
 </body>
-  </html>
+</html>
