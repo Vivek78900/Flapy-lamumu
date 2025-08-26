@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flappy Lamumu - With Sound</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Comic Sans MS', cursive, sans-serif;
+        }
+        
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(to bottom, #70c5ce, #478ac9);
+            overflow: hidden;
+        }
+        
+        #game-container {
+            position: relative;
+            width: 400px;
+            height: 600px;
+            overflow: hidden;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+        }
+        
+        #game-canvas {
+            background: linear-gradient(to bottom, #87CEEB, #E0F7FA);
+            width: 100%;
+            height: 100%;
+        }
+        
+        #score-display {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            font-size: 30px;
+            font-weight: bold;
+            color: #fff;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+            z-index: 10;
+        }
+        
+        #high-score-display {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            font-size: 20px;
+            color: #fff;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+            z-index: 10;
+        }
+        
+        #sound-toggle {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.3);
+            border: none;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            cursor: pointer;
+            z-index: 10;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 20px;
+        }
+        
+        #start-screen, #game-over-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            z-index: 20;
+            text-align: center;
+        }
+        
+        #game-over-screen {
+            display: none;
+        }
+        
+        h1 {
+            font-size: 48px;
+            margin-bottom: 20px;
+            color: #FFD700;
+            text-shadow: 3px 3px 5px rgba(0, 0, 0, 0.8);
+        }
+        
+        h2 {
+            font-size: 36px;
+            margin-bottom: 10px;
+            color: #FFD700;
+        }
+        
+        p {
+            font-size: 24px;
+            margin: 10px 0;
+            max-width: 80%;
+        }
+        
+        button {
+            margin-top: 30px;
+            padding: 15px 30px;
+            font-size: 20px;
+            background: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+            transition: all 0.3s;
+        }
+        
+        button:hover {
+            background: #45a049;
+            transform: scale(1.05);
+        }
+        
+        .instructions {
+            margin-top: 20px;
+            font-size: 18px;
+            color: #ccc;
+        }
+        
+        .cow-icon {
+            font-size: 60px;
+            margin: 20px 0;
+            animation: bounce 2s infinite;
+        }
+        
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-20px); }
+        }
+        
+        @media (max-width: 450px) {
+            #game-container {
+                width: 350px;
+                height: 550px;
+            }
+            
+            h1 {
+                font-size: 36px;
+            }
+            
+            h2 {
+                font-size: 28px;
+            }
+            
+            p {
+                font-size: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="game-container">
+        <canvas id="game-canvas"></canvas>
+        <div id="score-display">Score: 0</div>
+        <div id="high-score-display">High: 0</div>
+        <button id="sound-toggle">🔊</button>
+        
+        <div id="start-screen">
+            <h1>Flappy Lamumu</h1>
+            <div class="cow-icon">🐮</div>
+            <p>Help Lamumu fly through the obstacles!</p>
+            <button id="start-button">Start Game</button>
+            <div class="instructions">
+                <p>Press SPACE or CLICK to flap wings</p>
+                <p>Avoid the pipes and ground</p>
+            </div>
+        </div>
+        
+        <div id="game-over-screen">
+            <h2>Game Over!</h2>
+            <p id="final-score">Score: 0</p>
+            <p id="high-score">High Score: 0</p>
+            <button id="restart-button">Play Again</button>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Game elements
+            const canvas = document.getElementById('game-canvas');
+            const ctx = canvas.getContext('2d');
+            const scoreDisplay = document.getElementById('score-display');
+            const highScoreDisplay = document.getElementById('high-score-display');
+            const startScreen = document.getElementById('start-screen');
+            const gameOverScreen = document.getElementById('game-over-screen');
+            const finalScore = document.getElementById('final-score');
+            const highScoreText = document.getElementById('high-score');
+            const startButton = document.getElementById('start-button');
+            const restartButton = document.getElementById('restart-button');
+            const soundToggle = document.getElementById('sound-toggle');
+            
+            // Set canvas size
+            canvas.width = 400;
+            canvas.height = 600;
+            
+            // Sound effects
+            let soundEnabled = true;
+            const jumpSound = new Audio("data:audio/wav;base64,UklGRl4QAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YToQAACBgIF/gn6DfYJ9gX2BfIB8gHt/e397f3t+e356fnp9en16fXp8ent7e3t6e3p7ent6e3l7eXt5e3l7eHt4e3h7eHt3e3d7d3t3e3Z7dnt2e3Z7dXt1e3V7dXt0e3R7dHt0e3N7c3tye3J7cntye3F7cXtxe3F7cHtwe3B7cHtve297bntue256bnpuem56bXptem16bXpsemx6bHpsemt6a3pqemp6aXppeml6aXpoemh6aHpoemd6Z3pmemZ6ZXplemV6ZXpkemR6ZHpkemN6Y3piemJ6YXphemF6YXpgemB6YHpgel96X3peel56XXpdel16XXpcelx6XHpcelt6W3paelp6WXpZell6WXpYelh6WHpYeld6V3pWelZ6VXpVelV6VXpUelR6VHpUelN6U3pSelJ6UXpRelF6UXpQelB6UHpQek96T3pOek56TXpNek16TXpMekx6THpMekt6S3pKekp6SXpJekl6SXpIekh6SHpIekd6R3pGekZ6RXpFekV6RXpEekR6RHpEekN6Q3pCekJ6QXpBekF6QXpAekB6QHpAej96P3o+ej56PXo9ej16PXo8ejx6PHo8ejt6O3o6ejp6OXo5ejl6OXo4ejh6OHo4ejd6N3o2ejZ6NXo1ejV6NXo0ejR6NHo0ejN6M3oyejJ6MXoxejF6MXowejB6MHowei96L3ouei56LXotei16LXoseix6LHoseit6K3oqejB6KXopeil6KXooeih6KHooeid6J3omeiZ6JXoleiV6JXokeiR6JHokeiN6I3oieiJ6IXoheiF6IXogeiB6IHogeh96H3oeeh56HXodeh16HXocehx6HHoceht6G3oaehp6GXoZehl6GXoYehh6GHoYehd6F3oWehZ6FXoVehV6FXoUehR6FHoUehN6E3oSehJ6EXoRehF6EXoQehB6EHoQeg96D3oOeg56DXoNeg16DXoMegx6DHoMegt6C3oKegp6CXoJegl6CXoIegh6CHoIegd6B3oGegZ6BXoFegV6BXoEegR6BHoEegN6A3oCegJ6AXoBegF6AXoAegB6AHoAej96P3o+ej56PXo9ej16PXo8ejx6PHo8ejt6O3o6ejp6OXo5ejl6OXo4ejh6OHo4ejd6N3o2ejZ6NXo1ejV6NXo0ejR6NHo0ejN6M3oyejJ6MXoxejF6MXowejB6MHowei96L3ouei56LXotei16LXoseix6LHoseit6K3oqejB6KXopeil6KXooeih6KHooeid6J3omeiZ6JXoleiV6JXokeiR6JHokeiN6I3oieiJ6IXoheiF6IXogeiB6IHogeh96H3oeeh56HXodeh16HXocehx6HHoceht6G3oaehp6GXoZehl6GXoYehh6GHoYehd6F3oWehZ6FXoVehV6FXoUehR6FHoUehN6E3oSehJ6EXoRehF6EXoQehB6EHoQeg96D3oOeg56DXoNeg16DXoMegx6DHoMegt6C3oKegp6CXoJegl6CXoIegh6CHoIegd6B3oGegZ6BXoFegV6BXoEegR6BHoEegN6A3oCegJ6AXoBegF6AXoAegB6AHoAej96P3o+ej56PXo9ej16PXo8ejx6PHo8ejt6O3o6ejp6OXo5ejl6OXo4ejh6OHo4ejd6N3o2ejZ6NXo1ejV6NXo0ejR6NHo0ejN6M3oyejJ6MXoxejF6MXowejB6MHowei96L3ouei56LXotei16LXoseix6LHoseit6K3oqejB6KXopeil6KXooeih6KHooeid6J3omeiZ6JXoleiV6JXokeiR6JHokeiN6I3oieiJ6IXoheiF6IXogeiB6IHogeh96H3oeeh56HXodeh16HXocehx6HHoceht6G3oaehp6GXoZehl6GXoYehh6GHoYehd6F3oWehZ6FXoVehV6FXoUehR6FHoUehN6E3oSehJ6EXoRehF6EXoQehB6EHoQeg96D3oOeg56DXoNeg16DXoMegx6DHoMegt6C3oKegp6CXoJegl6CXoIegh6CHoIegd6B3oGegZ6BXoFegV6BXoEegR6BHoEegN6A3oCegJ6AXoBegF6AXoAegB6AHoA");
+            const scoreSound = new Audio("data:audio/wav;base64,UklGRlwLAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YTgLAACAgIB/gX6CfoF+gX2BfYF8gXyBe4F7gXqBeoF5gXmBeIF4gXeBd4F2gXaBdYF1gXSBdIFzgXOBcoFygXGBcYFwgXCBb4FvgW6BboFtgW2BbIFsgWuBa4FqgWqBaYFpgWiBaIFngWeBZoFmgWWBZYFkgWSBY4FjgWKBYoFhgWGBYIFggV+BX4FegV6BXYFdgVyBXIFbgVuBWoFagVmBWYFYgViBV4FXgVaBVoFVgVWBVIFUgVOBU4FSgVKBUYFRgVCBUIFPgU+BToFOgU2BTYFMgUyBS4FLgUqBSoFJgUmBSIFIgUeBR4FGgUaBRYFFgUSBRIFDgUOBQoFCgUGBQYFAgUCBP4E/gT6BPoE9gT2BPIE8gTuBO4E6gTqBOYE5gTiBOIE3gTeBNoE2gTWBNYE0gTSBM4EzgTKBMoExgTGBMIEwgS+BL4EugS6BLYEtgSyBLIErgSuBKoEqgSmBKYEogSiBJ4EngSaBJoElgSWBJIEkgSOBI4EigSKBIYEhgSCBIIEfgR+BHoEegR2BHYEcgRyBG4EbgRqBGoEZgRmBGIEYgReBF4EWgRaBFYEVgRSBFIETgROBEoESgRGBEYEQgRCBD4EPgQ6BDoENgQ2BDIEMgQuBC4EKgQqBCYEJgQiBCIEHgQeBBoEGgQWBBYEEgQSBA4EDgQKBAoEBgQGBAIEAgP+A/4D+gP6A/YD9gPyA/ID7gPuA+oD6gPmA+YD4gPiA94D3gPaA9oD1gPWA9ID0gPOA84DygPKA8YDxgPCA8IDvgO+A7oDugO2A7YDsgOyA64DrgOqA6oDpgOmA6IDogOeA54DmgOaA5YDlgOSA5IDjgOOA4oDigOGA4YDggOCA34DfgN6A3oDdgN2A3IDcgNuA24DagNqA2YDZgNiA2IDXgNeA1oDWgNWA1YDUgNSA04DTgNKA0oDRgNGA0IDQgM+Az4DOgM6AzYDNgMyAzIDLgMuAyoDKgMmA");
+            const hitSound = new Audio("data:audio/wav;base64,UklGRlwKAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YTgKAACBgIF/gX6CfoF9gX2BfIF8gXuBe4F6gXqBeYF5gXiBeIF3gXeBdoF2gXWBdYF0gXSBc4FzgXKBcoFxgXGBcIFwgW+Bb4FugW6BbYFtgWyBbIFrgWuBaoFqgWmBaYFogWiBZ4FngWaBZoFlgWWBZIFkgWOBY4FigWKBYYFhgWCBYIFfgV+BXoFegV2BXYFcgVyBW4FbgVqBWoFZgVmBWIFYgVeBV4FWgVaBVYFVgVSBVIFTgVOBUoFSgVGBUYFQgVCBT4FPgU6BToFNgU2BTIFMgUuBS4FKgUqBSYFJgUiBSIFHgUeBRoFGgUWBRYFEgUSBQ4FDgUKBQoFBgUGBQIFAgT+BP4E+gT6BPYE9gTyBPIE7gTuBOoE6gTmBOYE4gTiBN4E3gTaBNoE1gTWBNIE0gTOBM4EygTKBMYExgTCBMIEvgS+BLoEugS2BLYEsgSyBK4ErgSqBKoEpgSmBKIEogSeBJ4EmgSaBJYElgSSBJIETgROBEoESgRGBEYEQgRCBD4EPgQ6BDoENgQ2BDIEMgQuBC4EKgQqBCYEJgQiBCIEHgQeBBoEGgQWBBYEEgQSBA4EDgQKBAoEBgQGBAIEAgP+A/4D+gP6A/YD9gPyA/ID7gPuA+oD6gPmA+YD4gPiA94D3gPaA9oD1gPWA9ID0gPOA84DygPKA8YDxgPCA8IDvgO+A7oDugO2A7YDsgOyA64DrgOqA6oDpgOmA6IDogOeA54DmgOaA5YDlgOSA5IDjgOOA4oDigOGA4YDggOCA34DfgN6A3oDdgN2A3IDcgNuA24DagNqA2YDZgNiA2IDXgNeA1oDWgNWA1YDUgNSA04DTgNKA0oDRgNGA0IDQgM+Az4DOgM6AzYDNgMyAzIDLgMuAyoDKgMmAyYDIgMiAx4DHgMaAxoDFgMWAxIDEgMOAw4DCgMKAwYDBgMCAwIC/gL+AvoC+gL2AvYC8gLyAu4C7gLqAuoC5gLmAuIC4gLeAt4C2gLaAtYC1gLSAtICzgLOAsoCygLGAsYCwgLCAr4CvgK6AroCtgK2ArICsgKuAq4CqgKqAqYCpgKiAqICngKeApoCmgKWApYCkgKSAo4CjgKKAooChgKGAoI");
+            
+            // Set sound properties
+            jumpSound.volume = 0.3;
+            scoreSound.volume = 0.5;
+            hitSound.volume = 0.4;
+            
+            // Game variables
+            let game = {
+                isRunning: false,
+                score: 0,
+                highScore: 0,
+                frames: 0,
+                speed: 3
+            };
+            
+            // Cow object
+            const cow = {
+                x: 50,
+                y: canvas.height / 2,
+                width: 50,
+                height: 40,
+                gravity: 0.25,
+                velocity: 0,
+                jumpStrength: -7,
+                
+                draw: function() {
+                    // Draw cow body
+                    ctx.fillStyle = 'white';
+                    ctx.beginPath();
+                    ctx.ellipse(this.x, this.y, this.width/2, this.height/2, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    // Draw cow head
+                    ctx.beginPath();
+                    ctx.ellipse(this.x + 20, this.y - 10, 20, 18, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    // Draw cow spots
+                    ctx.fillStyle = '#8B4513';
+                    ctx.beginPath();
+                    ctx.ellipse(this.x - 5, this.y, 8, 6, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    ctx.beginPath();
+                    ctx.ellipse(this.x + 10, this.y + 10, 6, 5, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    // Draw eyes
+                    ctx.fillStyle = 'black';
+                    ctx.beginPath();
+                    ctx.arc(this.x + 30, this.y - 15, 3, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    // Draw nostrils
+                    ctx.beginPath();
+                    ctx.arc(this.x + 38, this.y - 8, 2, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    // Draw ears
+                    ctx.fillStyle = '#8B4513';
+                    ctx.beginPath();
+                    ctx.ellipse(this.x + 35, this.y - 25, 8, 6, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    // Draw Lamumu band (decorative band around neck)
+                    ctx.fillStyle = '#FF3366';
+                    ctx.fillRect(this.x - 15, this.y - 5, 30, 8);
+                    
+                    ctx.fillStyle = '#33CCFF';
+                    ctx.fillRect(this.x - 15, this.y - 2, 30, 3);
+                    
+                    // Draw wings
+                    ctx.fillStyle = '#F0F0F0';
+                    ctx.beginPath();
+                    ctx.ellipse(this.x - 15, this.y, 15, 8, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    ctx.beginPath();
+                    ctx.ellipse(this.x - 5, this.y - 5, 12, 6, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                },
+                
+                update: function() {
+                    this.velocity += this.gravity;
+                    this.y += this.velocity;
+                    
+                    // Floor collision
+                    if (this.y + this.height/2 > canvas.height - 80) {
+                        this.y = canvas.height - 80 - this.height/2;
+                        if (game.isRunning) {
+                            gameOver();
+                        }
+                    }
+                    
+                    // Ceiling collision
+                    if (this.y - this.height/2 < 0) {
+                        this.y = this.height/2;
+                        this.velocity = 0;
+                    }
+                },
+                
+                jump: function() {
+                    this.velocity = this.jumpStrength;
+                    if (soundEnabled) {
+                        jumpSound.currentTime = 0;
+                        jumpSound.play().catch(e => console.log("Audio play error:", e));
+                    }
+                },
+                
+                reset: function() {
+                    this.y = canvas.height / 2;
+                    this.velocity = 0;
+                }
+            };
+            
+            // Pipes array
+            let pipes = [];
+            
+            // Pipe object
+            function Pipe() {
+                this.width = 60;
+                this.x = canvas.width;
+                this.topHeight = Math.floor(Math.random() * 200) + 50;
+                this.bottomY = this.topHeight + 150;
+                this.passed = false;
+                
+                this.draw = function() {
+                    // Draw top pipe
+                    ctx.fillStyle = '#2E8B57';
+                    ctx.fillRect(this.x, 0, this.width, this.topHeight);
+                    
+                    // Draw pipe cap
+                    ctx.fillStyle = '#228B22';
+                    ctx.fillRect(this.x - 5, this.topHeight - 15, this.width + 10, 15);
+                    
+                    // Draw bottom pipe
+                    ctx.fillStyle = '#2E8B57';
+                    ctx.fillRect(this.x, this.bottomY, this.width, canvas.height - this.bottomY);
+                    
+                    // Draw pipe cap
+                    ctx.fillStyle = '#228B22';
+                    ctx.fillRect(this.x - 5, this.bottomY, this.width + 10, 15);
+                };
+                
+                this.update = function() {
+                    this.x -= game.speed;
+                    
+                    // Check if cow passed the pipe
+                    if (!this.passed && this.x + this.width < cow.x) {
+                        this.passed = true;
+                        game.score++;
+                        scoreDisplay.textContent = `Score: ${game.score}`;
+                        if (soundEnabled) {
+                            scoreSound.currentTime = 0;
+                            scoreSound.play().catch(e => console.log("Audio play error:", e));
+                        }
+                    }
+                    
+                    // Check for collision
+                    if (
+                        cow.x + cow.width/2 > this.x && 
+                        cow.x - cow.width/2 < this.x + this.width && 
+                        (cow.y - cow.height/2 < this.topHeight || 
+                         cow.y + cow.height/2 > this.bottomY)
+                    ) {
+                        gameOver();
+                    }
+                };
+            }
+            
+            // Draw background
+            function drawBackground() {
+                // Draw sky
+                ctx.fillStyle = '#87CEEB';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                
+                // Draw clouds
+                ctx.fillStyle = 'white';
+                ctx.beginPath();
+                ctx.arc(100, 100, 30, 0, Math.PI * 2);
+                ctx.arc(130, 90, 25, 0, Math.PI * 2);
+                ctx.arc(160, 100, 30, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.beginPath();
+                ctx.arc(300, 150, 35, 0, Math.PI * 2);
+                ctx.arc(330, 140, 30, 0, Math.PI * 2);
+                ctx.arc(360, 150, 35, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Draw ground
+                ctx.fillStyle = '#8B4513';
+                ctx.fillRect(0, canvas.height - 80, canvas.width, 80);
+                
+                // Draw grass
+                ctx.fillStyle = '#32CD32';
+                ctx.fillRect(0, canvas.height - 80, canvas.width, 10);
+                
+                // Draw grass details
+                for (let i = 0; i < canvas.width; i += 15) {
+                    ctx.beginPath();
+                    ctx.moveTo(i, canvas.height - 70);
+                    ctx.lineTo(i + 10, canvas.height - 80);
+                    ctx.lineTo(i + 5, canvas.height - 70);
+                    ctx.fill();
+                }
+            }
+            
+            // Game loop
+            function gameLoop() {
+                if (!game.isRunning) return;
+                
+                // Clear canvas
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                
+                // Draw background
+                drawBackground();
+                
+                // Update and draw pipes
+                if (game.frames % 100 === 0) {
+                    pipes.push(new Pipe());
+                }
+                
+                for (let i = pipes.length - 1; i >= 0; i--) {
+                    pipes[i].update();
+                    pipes[i].draw();
+                    
+                    // Remove pipes that are off screen
+                    if (pipes[i].x + pipes[i].width < 0) {
+                        pipes.splice(i, 1);
+                    }
+                }
+                
+                // Update and draw cow
+                cow.update();
+                cow.draw();
+                
+                // Increase game speed gradually
+                if (game.frames % 500 === 0) {
+                    game.speed += 0.2;
+                }
+                
+                game.frames++;
+                requestAnimationFrame(gameLoop);
+            }
+            
+            // Start game
+            function startGame() {
+                game.isRunning = true;
+                game.score = 0;
+                game.frames = 0;
+                game.speed = 3;
+                pipes = [];
+                cow.reset();
+                scoreDisplay.textContent = `Score: ${game.score}`;
+                startScreen.style.display = 'none';
+                gameOverScreen.style.display = 'none';
+                gameLoop();
+            }
+            
+            // Game over
+            function gameOver() {
+                game.isRunning = false;
+                
+                // Play hit sound
+                if (soundEnabled) {
+                    hitSound.currentTime = 0;
+                    hitSound.play().catch(e => console.log("Audio play error:", e));
+                }
+                
+                // Update high score
+                if (game.score > game.highScore) {
+                    game.highScore = game.score;
+                    highScoreDisplay.textContent = `High: ${game.highScore}`;
+                }
+                
+                // Show game over screen
+                finalScore.textContent = `Score: ${game.score}`;
+                highScoreText.textContent = `High Score: ${game.highScore}`;
+                gameOverScreen.style.display = 'flex';
+            }
+            
+            // Toggle sound
+            soundToggle.addEventListener('click', function() {
+                soundEnabled = !soundEnabled;
+                this.textContent = soundEnabled ? '🔊' : '🔇';
+            });
+            
+            // Event listeners
+            startButton.addEventListener('click', startGame);
+            restartButton.addEventListener('click', startGame);
+            
+            document.addEventListener('keydown', function(e) {
+                if (e.code === 'Space' && game.isRunning) {
+                    cow.jump();
+                    e.preventDefault();
+                } else if (e.code === 'Space' && !game.isRunning) {
+                    startGame();
+                }
+            });
+            
+            canvas.addEventListener('click', function() {
+                if (game.isRunning) {
+                    cow.jump();
+                }
+            });
+            
+            // Initialize canvas size
+            function resizeCanvas() {
+                const container = document.getElementById('game-container');
+                canvas.width = container.clientWidth;
+                canvas.height = container.clientHeight;
+                
+                // Redraw if game is running
+                if (game.isRunning) {
+                    drawBackground();
+                    pipes.forEach(pipe => pipe.draw());
+                    cow.draw();
+                }
+            }
+            
+            // Initial draw
+            drawBackground();
+            cow.draw();
+            
+            // Handle window resize
+            window.addEventListener('resize', resizeCanvas);
+        });
+    </script>
+</body>
+  </html>
